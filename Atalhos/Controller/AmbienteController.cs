@@ -66,13 +66,25 @@ namespace Atalhos.Controller
         {
           if (task.Result != null)
           {
+            ambiente.Id = task.Result.Id;
             ambiente.Favorito = task.Result.Favorito;
             ambiente.AutoLogin = task.Result.AutoLogin;
             ambiente.ControlaIIS = task.Result.ControlaIIS;
+
+            if (task.Result.TipoAmbiente != ambiente.TipoAmbiente
+              || task.Result.FullName != ambiente.FullName
+              || task.Result.Unidade != ambiente.Unidade)
+            {
+              task.Result.TipoAmbiente = ambiente.TipoAmbiente;
+              task.Result.FullName = ambiente.FullName;
+              task.Result.Unidade = ambiente.Unidade;
+              _ambienteServer.UpdateAsync(task.Result).Wait();
+            }
           }
           else
           {
-            _ambienteServer.AddAsync(AmbienteDTO.ToModel(ambiente)).Wait();
+            var entry = _ambienteServer.AddAsync(AmbienteDTO.ToModel(ambiente)).Result;
+            ambiente.Id = entry.Entity.Id;
           }
         }).Wait();
       }
@@ -147,9 +159,7 @@ namespace Atalhos.Controller
       if (ambiente == null)
         return;
 
-      var ambienteEhSmartClient = ambiente.EhSmartClient || EhSmartClient(ambiente.FullName);
-
-      if (ambienteEhSmartClient)
+      if (ambiente.EhSmartClient)
       {
         apagaBrokerCustom = false;
         apagarBroker = false;
@@ -169,9 +179,7 @@ namespace Atalhos.Controller
       if (ambiente == null)
         return;
 
-      var ambienteEhSmartClient = ambiente.EhSmartClient || EhSmartClient(ambiente.FullName);
-
-      if (ambienteEhSmartClient)
+      if (ambiente.EhSmartClient)
       {
         apagaBrokerCustom = false;
         apagarBroker = false;
@@ -188,9 +196,9 @@ namespace Atalhos.Controller
 
     private void IniciarRmEHost(AmbienteDTO ambiente, bool exeComArgumentos)
     {
-      if (ambiente.EhSmartClient || EhSmartClient(ambiente.FullName))
+      if (ambiente.EhSmartClient)
       {
-        var rmExe = Path.Combine(ambiente.FullName, "RM.exe");
+        var rmExe = Path.Combine(ambiente.Bin, StringConstantes.RM_Exe);
         ProcessoServer.IniciarComoAdministrador(rmExe);
 
         return;
@@ -201,7 +209,7 @@ namespace Atalhos.Controller
 
     private async Task IniciarRmEHostAsync(AmbienteDTO ambiente, bool exeComArgumentos)
     {
-      if (ambiente.EhSmartClient || EhSmartClient(ambiente.FullName))
+      if (ambiente.EhSmartClient)
       {
         var rmExe = ambiente.Arquivos.Find(x => x.Nome == StringConstantes.RM_Exe);
         if (rmExe == null)
@@ -275,9 +283,9 @@ namespace Atalhos.Controller
     {
       var ambienteAtual = _ambienteServer.GetByNameAsync(nomeAmbiente).Result;
       if (ambienteAtual == null) return new List<AtalhoDTO>();
+      var ambienteDto = AmbienteDTO.FromModel(ambienteAtual);
       var alias = aliases.ToList().Where(x => x.Versao == ambienteAtual.Nome && x.NomeAlias == nomeAlias).FirstOrDefault();
       var nomesAtalhos = GetNomesAtalhos(aliases, nomeAmbiente, nomeAlias);
-      var pastaPadrao = GetPastaBinarios(ambienteAtual.FullName);
       var listaAtalhos = new List<AtalhoDTO>();
 
       if (nomesAtalhos == null)
@@ -285,44 +293,10 @@ namespace Atalhos.Controller
 
       foreach (var nome in nomesAtalhos)
       {
-        var caminho = string.IsNullOrWhiteSpace(pastaPadrao)
-          ? Path.Combine(ambienteAtual.FullName, nome.Key)
-          : Path.Combine(ambienteAtual.FullName, pastaPadrao, nome.Key);
+        var caminho = Path.Combine(ambienteDto.Bin, nome.Key);
         listaAtalhos.Add(new AtalhoDTO(nome.Key, caminho, nome.Value));
       }
       return listaAtalhos;
-    }
-
-    private static string GetPastaBinarios(string fullName)
-    {
-      if (EhInstalado(fullName))
-        return StringConstantes.RM_Net;
-
-      if (EhSmartClient(fullName))
-        return string.Empty;
-
-      return StringConstantes.Bin;
-    }
-
-    private static bool EhInstalado(string fullName)
-    {
-      if (string.IsNullOrWhiteSpace(fullName))
-        return false;
-
-      var rmExe = Path.Combine(fullName, StringConstantes.RM_Net, StringConstantes.RM_Exe);
-      var hostExe = Path.Combine(fullName, StringConstantes.RM_Net, StringConstantes.RM_Host_Exe);
-      return File.Exists(rmExe) && File.Exists(hostExe);
-    }
-
-    private static bool EhSmartClient(string fullName)
-    {
-      if (string.IsNullOrWhiteSpace(fullName))
-        return false;
-
-      var rmExe = Path.Combine(fullName, StringConstantes.RM_Exe);
-      var aliasManager = Path.Combine(fullName, StringConstantes.RM_AliasManager);
-      var hostExe = Path.Combine(fullName, StringConstantes.RM_Host_Exe);
-      return File.Exists(rmExe) && File.Exists(aliasManager) && !File.Exists(hostExe);
     }
 
     internal void SaveAmbiente(AmbienteDTO ambienteAtual)
