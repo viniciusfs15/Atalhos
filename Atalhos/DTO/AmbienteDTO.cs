@@ -40,6 +40,7 @@ namespace Atalhos.DTO
         Nome = dto.Nome,
         FullName = dto.FullName,
         Unidade = dto.Unidade,
+        TipoAmbiente = string.IsNullOrWhiteSpace(dto.TipoAmbiente) ? StringConstantes.TipoPadrao : dto.TipoAmbiente,
         ControlaIIS = dto.ControlaIIS,
         Favorito = dto.Favorito,
         AutoLogin = dto.AutoLogin
@@ -55,6 +56,7 @@ namespace Atalhos.DTO
         Nome = model.Nome,
         FullName = model.FullName,
         Unidade = model.Unidade,
+        TipoAmbiente = string.IsNullOrWhiteSpace(model.TipoAmbiente) ? StringConstantes.TipoPadrao : model.TipoAmbiente,
         ControlaIIS = model.ControlaIIS,
         Favorito = model.Favorito,
         AutoLogin = model.AutoLogin

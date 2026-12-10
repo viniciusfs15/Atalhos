@@ -1,4 +1,4 @@
-﻿using Atalhos.DTO;
+using Atalhos.DTO;
 using Atalhos.Server;
 
 namespace Atalhos.Controller
@@ -14,7 +14,7 @@ namespace Atalhos.Controller
       if (ambiente == null)
         return null;
 
-      return _configServer.GetAppSettings(ambiente.FullName);
+      return _configServer.GetAppSettings(ambiente);
     }
 
     public void SaveAmbienteConfig(AmbienteConfigDTO ambienteConfig)

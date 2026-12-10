@@ -45,22 +45,20 @@ namespace Atalhos.Server
     {
       var ambienteTemp = ambiente;
       ambienteTemp.Arquivos.Clear();
-			foreach (var p in new DirectoryInfo(ambiente.FullName).EnumerateDirectories())
+      var diretorioBin = new DirectoryInfo(ambiente.Bin);
+      if (!diretorioBin.Exists)
+        return;
+
+      var itens = diretorioBin.EnumerateFiles().ToList();
+      foreach (var atalho in listaAtalhos)
       {
-        if (p.Name.ToUpper() == StringConstantes.Bin.ToUpper())
+        itens.ForEach(delegate (FileInfo item)
         {
-          var itens = p.EnumerateFiles();
-          foreach (var atalho in listaAtalhos)
+          if (item.Name.ToUpper().Trim() == atalho.Key.ToUpper().Trim())
           {
-						itens.ToList().ForEach(delegate (FileInfo item)
-						{
-							if (item.Name.ToUpper().Trim() == atalho.Key.ToUpper().Trim())
-							{
-								ambienteTemp.Arquivos.Add(new AtalhoDTO(item.Name, item.FullName, atalho.Value));
-							}
-						});
-					}
-        }
+            ambienteTemp.Arquivos.Add(new AtalhoDTO(item.Name, item.FullName, atalho.Value));
+          }
+        });
       }
       ambiente.Arquivos = ambienteTemp.Arquivos;
     }
@@ -122,22 +120,20 @@ namespace Atalhos.Server
     private List<AmbienteDTO> LerDiretoriosInstalados(DirectoryInfo diretorioCorporeRm)
     {
       var ambientes = new List<AmbienteDTO>();
-      foreach (var pastaAmbiente in diretorioCorporeRm.EnumerateDirectories())
+      var pastaRmNet = new DirectoryInfo(Path.Combine(diretorioCorporeRm.FullName, StringConstantes.RM_Net));
+      var rmExe = Path.Combine(pastaRmNet.FullName, StringConstantes.RM_Exe);
+      var hostExe = Path.Combine(pastaRmNet.FullName, StringConstantes.RM_Host_Exe);
+
+      if (!pastaRmNet.Exists || !File.Exists(rmExe) || !File.Exists(hostExe))
+        return ambientes;
+
+      ambientes.Add(new AmbienteDTO
       {
-        var rmExe = Path.Combine(pastaAmbiente.FullName, StringConstantes.RM_Exe);
-        var hostExe = Path.Combine(pastaAmbiente.FullName, StringConstantes.RM_Host_Exe);
-
-        if (!Directory.Exists(pastaAmbiente.FullName) || !File.Exists(rmExe) || !File.Exists(hostExe))
-          continue;
-
-        ambientes.Add(new AmbienteDTO
-        {
-          Nome = diretorioCorporeRm.Name,
-          FullName = diretorioCorporeRm.FullName,
-          Unidade = pastaAmbiente.Root.Name,
-          TipoAmbiente = StringConstantes.TipoInstalado
-        });
-      }
+        Nome = diretorioCorporeRm.Name,
+        FullName = diretorioCorporeRm.FullName,
+        Unidade = diretorioCorporeRm.Root.Name,
+        TipoAmbiente = StringConstantes.TipoInstalado
+      });
 
       return ambientes;
     }

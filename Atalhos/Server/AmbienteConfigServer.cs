@@ -1,4 +1,4 @@
-﻿using Atalhos.DTO;
+using Atalhos.DTO;
 using Atalhos.Models;
 using Atalhos.Properties;
 using Atalhos.Repositories;
@@ -56,10 +56,10 @@ namespace Atalhos.Server
       }
     }
 
-    public AmbienteConfigDTO GetAppSettings(string ambientePath)
+    public AmbienteConfigDTO GetAppSettings(AmbienteDTO ambiente)
     {
-      var binPath = Path.Combine(ambientePath, "Bin");
-      var hostConfigPath = Path.Combine(binPath, "RM.Host.exe.config");
+      var binPath = ambiente.Bin;
+      var hostConfigPath = Path.Combine(binPath, StringConstantes.RM_Host_Exe_Config);
       if (!File.Exists(hostConfigPath)) throw new FileNotFoundException($"Config file not found: {hostConfigPath}");
       var appSettings = _configManager.GetAppSettings(new List<string>()
       {
@@ -79,7 +79,7 @@ namespace Atalhos.Server
       var actionsPath = appSettings.GetValueOrDefault("ActionsPath");
       var libPath = appSettings.GetValueOrDefault("LibPath");
       var normalizePath = false;
-      if(actionsPath != $"{binPath};{Path.Combine(ambientePath, "Corpore.Net", "Bin")}"
+      if(actionsPath != $"{binPath};{Path.Combine(ambiente.FullName, "Corpore.Net", "Bin")}"
         || libPath != binPath)
       {
         normalizePath = true;
@@ -120,6 +120,9 @@ namespace Atalhos.Server
     {
       var ambiente = GetAmbiente(model.AmbienteId);
       var filePath = Path.Combine(ambiente.Bin, fileName);
+      if (!File.Exists(filePath))
+        return;
+
       List<string> settingsToRemove = new List<string>();
       Dictionary<string, string> settingsToUpdate = GetBasicSettings(model);
 
@@ -141,6 +144,9 @@ namespace Atalhos.Server
     {
       var ambiente = GetAmbiente(model.AmbienteId);
       var filePath = Path.Combine(ambiente.Bin, fileName);
+      if (!File.Exists(filePath))
+        return;
+
       List<string> settingsToRemove = new List<string>();
       Dictionary<string, string> settingsToUpdate = GetBasicSettings(model);
       SettingsNormalizePaths(model, ambiente, settingsToUpdate);
@@ -197,6 +203,9 @@ namespace Atalhos.Server
       foreach (var fileName in _listConfigAll)
       {
         var filePath = Path.Combine(ambiente.Bin, fileName);
+        if (!File.Exists(filePath))
+          continue;
+
         Dictionary<string, string> settingsToUpdate = new Dictionary<string, string>();
         SettingsNormalizePaths(model, ambiente, settingsToUpdate);
         _configManager.UpdateAppSetting(settingsToUpdate, filePath);
